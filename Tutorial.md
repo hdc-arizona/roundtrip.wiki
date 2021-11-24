@@ -18,10 +18,53 @@ We are going to expand on this directory by adding a new file, `rt_script.js`.
 ```bash
 touch rt_script.js
 ```
+
 Inside of this file we will write a simple script which adds a line to our html:
 
 ```javascript
 
+function createTextElement (type, text) {
+    // create a new div element
+    const newNode = document.createElement(type);
+    newNode.className += 'from-js';
+  
+    // and give it some content
+    const newContent = document.createTextNode(text);
+  
+    // add the text node to the newly created div
+    newNode.appendChild(newContent);
+    
+    return newNode;
+  }
+
+const node =  createTextElement("p", "I was created and added in the JavaScript, and styled by the CSS!");
+
+element.appendChild(node);
+
+```
+
+Inside of this code we define a function which makes the building of text nodes very easy. Then we use it to add an paragraph node to our view area, containing the text "I was created and added in the Javascript, and styled by the CSS!".
+
+<mark>Note the use of `element`, a variable which was not defined. Roundtrip exposes the node containing all your loaded web files in this variable `element`. Due to potential conflicts with other cells, be sure to use this like you would 'document' when selecting and modifying the DOM. It will keep your code safely in the visualization area of the current Jupyter cell.</mark>
+
+We can now add this JavaScript code into our visualization by modifying the rt_vis.py file to specify one more file path in our call to `RT.load_web_files()`: 
+
+```
+...
+  @line_magic
+  def hello_rt(self, line):
+      
+      # load files
+      RT.load_web_files(["rt_templ.html", "rt_script.js"])
+
+      RT.initialize()
+...
+```
+
+When you run this cell you should see the text added, but you should also notice that it is not styled. That's because we need to add a css file to our code. Do this by creating a new file:
+
+```bash
+touch rt_style
 ```
 
 ### Loading Webpack
