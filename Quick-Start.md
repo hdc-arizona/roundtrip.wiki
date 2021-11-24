@@ -50,7 +50,7 @@ Now open `rt_vis.py` in your favorite text editor.
   @magics_class
   class MyRTVis(Magics):
     def __init__(self, shell):
-      super(Basic, self).__init__(shell)
+      super(MyRTVis, self).__init__(shell)
       self.shell = shell
   ```
 
@@ -62,7 +62,7 @@ Now open `rt_vis.py` in your favorite text editor.
   @magics_class
   class MyRTVis(Magics):
     def __init__(self, shell):
-      super(Basic, self).__init__(shell)
+      super(MyRTVis, self).__init__(shell)
       self.shell = shell
 
     @line_magic
