@@ -69,7 +69,7 @@ Now open `rt_vis.py` in your favorite text editor.
     def hello_rt(self, line):
         
         # load files
-        RT.load_web_files(["basic.html"])
+        RT.load_web_files(["rt_templ.html"])
 
         RT.initialize()
     
@@ -77,7 +77,12 @@ Now open `rt_vis.py` in your favorite text editor.
       ipython.register_magics(MyRTVis)  
   ```
 
-  In this new line magic function we provide an single line magic function call `%hello_rt` which will load our html in the calling notebook, using `RT.load_web_files()`. `RT.initalize()` will always be called after we load files and specify data bindings between our visualization and python code.
+  In this new line magic function we provide an single line magic function call `%hello_rt` which will load our html in the calling notebook, using `RT.load_web_files()`. `RT.load_web_files()` expects a list of filepaths to the desired files which should be loaded, and it can support:
+1) HTML
+2) Javascript
+3) CSS
+
+ `RT.initalize()` will always be called after we load files and specify data bindings between our visualization and python code.
 
   At the bottom, you will see the function `load_python_extension`, this is a Jupyter specific function which allows us to load our magics class using the `%load_ext` command in our notebook.
 
