@@ -64,10 +64,44 @@ We can now add this JavaScript code into our visualization by modifying the rt_v
 When you run this cell you should see the text added, but you should also notice that it is not styled. That's because we need to add a css file to our code. Do this by creating a new file:
 
 ```bash
-touch rt_style
+touch rt_style.css
 ```
 
+Now add some styles to your css file:
+
+```
+h1 {
+    color: rgba(50,50,180,1);
+}
+
+p{
+    color:brown;
+    font-size: medium;
+    font-family: 'Times New Roman', Times, serif;
+}
+```
+
+And add them to our list of loaded files as before:
+
+```
+...
+  @line_magic
+  def hello_rt(self, line):
+      
+      # load files
+      RT.load_web_files(["rt_templ.html", "rt_script.js"])
+
+      RT.initialize()
+...
+```
+
+And, when you reload and re-run your notebook you will see that the big text is colored in blue and the smaller in red. This workflow is best suited for vanilla js and simple workflows, but can support many files of any supported type.
+
 ### Loading Webpack
+
+Since this is a library to support complex JavaScript visualizations we can expect that code bases will become increasingly complex and benefit from the many benefits provided by packaging libraries. So, in order to support more complicated visualizations we suggest a workflow for managing and loading complex visualizations using webpack.
+
+
 
 ### Passing Local Python Data to Javascript
 
