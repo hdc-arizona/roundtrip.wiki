@@ -45,11 +45,11 @@ element.appendChild(node);
 
 Inside of this code we define a function which makes the building of text nodes very easy. Then we use it to add an paragraph node to our view area, containing the text "I was created and added in the Javascript, and styled by the CSS!".
 
-<mark>Note the use of `element`, a variable which was not defined. Roundtrip exposes the node containing all your loaded web files in this variable `element`. Due to potential conflicts with other cells, be sure to use this like you would 'document' when selecting and modifying the DOM. It will keep your code safely in the visualization area of the current Jupyter cell.</mark>
+<mark>**Note the use of `element`, a variable which was not defined.** Roundtrip exposes the node containing all your loaded web files in this variable `element`. Due to potential conflicts with other cells, be sure to use this like you would 'document' when selecting and modifying the DOM. It will keep your code safely in the visualization area of the current Jupyter cell.</mark>
 
 We can now add this JavaScript code into our visualization by modifying the rt_vis.py file to specify one more file path in our call to `RT.load_web_files()`: 
 
-```
+```python
 ...
   @line_magic
   def hello_rt(self, line):
@@ -69,7 +69,7 @@ touch rt_style.css
 
 Now add some styles to your css file:
 
-```
+```css
 h1 {
     color: rgba(50,50,180,1);
 }
@@ -83,7 +83,7 @@ p{
 
 And add them to our list of loaded files as before:
 
-```
+```python
 ...
   @line_magic
   def hello_rt(self, line):
@@ -97,11 +97,75 @@ And add them to our list of loaded files as before:
 
 And, when you reload and re-run your notebook you will see that the big text is colored in blue and the smaller in red. This workflow is best suited for vanilla js and simple workflows, but can support many files of any supported type.
 
-### Loading Webpack
+### Loading Webpack Code
 
-Since this is a library to support complex JavaScript visualizations we can expect that code bases will become increasingly complex and benefit from the many benefits provided by packaging libraries. So, in order to support more complicated visualizations we suggest a workflow for managing and loading complex visualizations using webpack.
+Since this is a library to support complex JavaScript visualizations we can expect that code bases will become increasingly complex and benefit from the many benefits provided by packaging libraries. So, in order to support more complicated visualizations we suggest a workflow for managing and loading your code using webpack. **This is the recommended approach to loading web files into roundtrip.**
 
+You will need [Node.js](https://nodejs.org/en/download/) and [Webpack](https://webpack.js.org/guides/getting-started/) installed on your system for this portion of the tutorial.
 
+At this point your directory should look like this:
+
+```
+rt_tutorial
+├── rt_templ.html
+├── rt_vis.py
+├── rt_notebook.ipynb
+├── rt_style.css
+├── rt_script.js
+```
+
+You can now create two new directories called `src` and `dist`, create a webpack.config.file and populate `src` with an HTML and JavaScript file.
+
+```bash
+mkdir src
+mkdir dist
+config.webpack.js
+cd src
+touch webpack_templ.html webpack_script.js
+``` 
+
+We will populate `webpack_templ.html` with just an svg:
+
+```html
+<svg class="vis-area"></svg>
+```
+
+We will put the following into our `webpack_script.js` file:
+
+```javascript
+
+```
+
+Finally, in the webpack.config.js file we will provide the following settings:
+
+```javascript
+const HtmlWebpackPlugin = require('html-webpack-plugin');
+const path = require('path');
+
+module.exports = {
+    module:{
+    },
+    entry: {
+        script: ['webpack_script.js']
+    },
+    output: {
+        publicPath: path.resolve(__dirname, 'dist'),
+        filename: '[name]_bundle.js',
+        path: path.resolve(__dirname, 'dist')
+    },
+    optimization: {
+        minimize: false
+    },
+    plugins:[
+        new HtmlWebpackPlugin({
+            template: 'webpack_templ.html',
+            chunks: ['script'],
+            filename: 'webpack_bundle.html'
+        })
+    ],
+    mode: 'production'
+}
+```
 
 ### Passing Local Python Data to Javascript
 
