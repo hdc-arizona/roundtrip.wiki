@@ -1,10 +1,10 @@
 
 
-### Quickstart
+## Quickstart
  
 If you have already [tried out](#Try-It-Out) roundtrip and are intrested in making your own magic-function exposed visualizations the following guide will help you get started.
 
-#### Setup
+## Setup
 Install Roundtrip:
 ```bash
 pip install roundtrip 
@@ -22,7 +22,7 @@ Inside of this directory create:
 ```bash
 touch rt_templ.html rt_vis.py
 ```
-#### HTML
+## HTML
 We will begin by modifying `rt_templ.html`. Using your text editor of choice, insert the following html code into our template.
 ```html
 <body>
@@ -30,7 +30,7 @@ We will begin by modifying `rt_templ.html`. Using your text editor of choice, in
 </body>
 ```
 
-#### Making a visualization loader
+## Making a visualization loader
 Now open `rt_vis.py` in your favorite text editor.
 
   Inside of `rt_vis.py` we are going to import the following lines of code
@@ -88,7 +88,7 @@ Now open `rt_vis.py` in your favorite text editor.
 
   To see it in action we need to make a jupyter notebook.
 
-#### Using our Vis in a Jupyter Notebook
+## Using our Vis in a Jupyter Notebook
 Create a Jupyter notebook in this same directory
 
   To create a jupyter server run:
