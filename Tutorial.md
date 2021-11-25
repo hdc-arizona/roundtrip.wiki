@@ -133,6 +133,10 @@ We will populate `webpack_templ.html` with just an svg:
 We will put the following into our `webpack_script.js` file:
 
 ```javascript
+import * as d3 from 'd3';
+
+elem = d3.select(element);
+svg = elem.select('.vis-area');
 
 ```
 
