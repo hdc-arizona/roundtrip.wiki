@@ -2,7 +2,7 @@
 ## Advanced Usage Tutorial
 Assuming you have gone through the quick-start tutorial; you should now be ready to learn more about the advanced and dynamic features of Roundtrip.
 
-### Loading Multiple Files
+## Loading Multiple Files
 In the quick start, we load a single, static HTML file. While helpful to verify that your install is working, it cannot support even a simple visualization so we will now explore how you can load multiple files and modify your html.
 
 Picking up from the Quickstart, you should now have a directory that looks like this:
@@ -97,7 +97,7 @@ And add them to our list of loaded files as before:
 
 And, when you reload and re-run your notebook you will see that the big text is colored in blue and the smaller in red. This workflow is best suited for vanilla js and simple workflows, but can support many files of any supported type.
 
-### Loading Webpack Code
+## Loading Webpack Code
 
 Since this is a library to support complex JavaScript visualizations we can expect that code bases will become increasingly complex and benefit from the many benefits provided by packaging libraries. So, in order to support more complicated visualizations we suggest a workflow for managing and loading your code using webpack. **This is the recommended approach to loading web files into roundtrip.**
 
@@ -167,8 +167,8 @@ module.exports = {
 }
 ```
 
-### Passing Local Python Data to Javascript
+## Passing Local Python Data to Javascript
 
-### Passing Jupyter-Scoped Variables to Javascript
+## Passing Jupyter-Scoped Variables to Javascript
 
-### Binding Jupyter-Scoped Variables to Javascript with the '?' operator
+## Binding Jupyter-Scoped Variables to Javascript with the '?' operator
