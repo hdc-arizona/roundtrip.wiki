@@ -103,6 +103,11 @@ Since this is a library to support complex JavaScript visualizations we can expe
 
 You will need [Node.js](https://nodejs.org/en/download/) and [Webpack](https://webpack.js.org/guides/getting-started/) installed on your system for this portion of the tutorial.
 
+We will also need the webpack html plugin:
+```
+npm install webpack-html-plugin
+```
+
 At this point your directory should look like this:
 
 ```
