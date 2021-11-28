@@ -103,9 +103,11 @@ Since this is a library to support complex JavaScript visualizations we can expe
 
 You will need [Node.js](https://nodejs.org/en/download/) and [Webpack](https://webpack.js.org/guides/getting-started/) installed on your system for this portion of the tutorial.
 
-We will also need the webpack html plugin:
-```
+We will also need the webpack html plugin, the style loader plugins, as well as d3:
+```bash
 npm install webpack-html-plugin
+npm install style-loader css-loader
+npm install d3
 ```
 
 At this point your directory should look like this:
@@ -126,24 +128,127 @@ mkdir src
 mkdir dist
 config.webpack.js
 cd src
-touch webpack_templ.html webpack_script.js
+touch webpack_templ.html webpack_script.js webpack_style.css
 ``` 
 
 We will populate `webpack_templ.html` with just an svg:
 
 ```html
-<svg class="vis-area"></svg>
+<h3>My Histogram</h3>
+<svg id='hist-canvas'></svg>
 ```
 
 We will put the following into our `webpack_script.js` file:
 
 ```javascript
 import * as d3 from 'd3';
+import './webpack_style.css'
 
-elem = d3.select(element);
-svg = elem.select('.vis-area');
+class Histogram{
+    constructor(svg, width, height, data){
+        this.svg = svg;
+        this.width = width;
+        this.height = height;
+        this.margins = {
+            left: 40,
+            right: 20,
+            top: 20,
+            bottom: 20
+        }
+        this.bar_margin = 7;
+
+        this.data = data;
+        this.maxMin = this.getMinMax(data);
+        let bins = d3.bin();
+        this.data_bins = bins(this.data);
+        this.num_bins = this.data_bins.length;
+        this.bindomains = this.getBinDomains(this.data_bins);
+
+        this.xscale = d3.scaleLinear().range([this.margins.left, this.width-this.margins.right]).domain([0,this.num_bins]);
+        this.yscale = d3.scaleLinear().range([this.margins.top+this.margins.bottom,this.height]).domain([this.bindomains.max, this.bindomains.min]);
+    }
+
+    getMinMax(arr){
+        let minmax = {
+            "min": Number.POSITIVE_INFINITY,
+            "max": Number.NEGATIVE_INFINITY
+        }
+
+        for(let val of arr){
+            minmax.min = Math.min(minmax.min, val);
+            minmax.max = Math.max(minmax.max, val);
+        }
+
+        return minmax;
+    }
+    
+    getBinDomains(bins){
+        let minmax = {"max": Number.NEGATIVE_INFINITY, "min": 0}
+
+        for(let bin of bins){
+            minmax.max = Math.max(minmax.max, bin.length);
+        }
+
+        return minmax
+    }
+
+    draw(){
+        let bar_width = (this.width/this.data_bins.length)-this.bar_margin;
+
+        let leftAxis = d3.axisLeft(this.yscale);
+        this.svg.append('g').attr('transform',`translate(${this.margins.left}, ${-this.margins.top})`).call(leftAxis);
+
+
+        this.svg.attr('height', this.height)
+            .attr('width', this.width);
+
+        let bars = this.svg
+                    .selectAll('.bars')
+                    .data(this.data_bins);
+        
+        let labels = this.svg
+                        .selectAll('.labels')
+                        .data(this.data_bins);
+        
+        bars.enter().append('rect')
+            .attr('class', 'bars idle')
+            .attr('width', bar_width)
+            .attr('height', (d)=>{return this.height-this.yscale(d.length)})
+            .attr('x', (d,i)=>{return this.xscale(i)})
+            .attr('y', (d)=>{return this.yscale(d.length)-this.margins.bottom})
+            // .attr('transform', d=>`translate(${0}, ${this.yscale(d.length)})`)
+            .on('mouseover', (evt, d)=>{
+                    d3.select(evt.target).attr('class', 'bars hovered');
+                })
+            .on('mouseout', (evt,d)=>{d3.select(evt.target).attr('class', 'bars idle');});
+
+        labels.enter()
+                .append('text')
+                .attr('class', 'labels')
+                .attr('x', (d,i)=>this.xscale(i)+(0.5*bar_width))
+                .attr('y', this.height - 5)
+                .attr('text-anchor', 'middle')
+                .html(d=>{return `[${d.x0}, ${d.x1}]`})
+
+        
+    }
+}
+
+//setup
+const svg_select = d3.select(element).select('#hist-canvas');
+const data = [];
+const num_data = 1000;
+for(let i = 0; i < num_data; i++){
+    data.push(Math.random()*100);
+}
+
+//construction & initial draw
+const hist = new Histogram(svg_select, 800, 400, data);
+hist.draw();
 
 ```
+
+
 
 Finally, in the webpack.config.js file we will provide the following settings:
 
@@ -153,9 +258,15 @@ const path = require('path');
 
 module.exports = {
     module:{
+        rules:[
+            {
+                test: /\.css$/i,
+                use: ["style-loader", "css-loader"]
+            },
+        ]
     },
     entry: {
-        script: ['webpack_script.js']
+        script: ['./src/webpack_script.js']
     },
     output: {
         publicPath: path.resolve(__dirname, 'dist'),
@@ -167,7 +278,7 @@ module.exports = {
     },
     plugins:[
         new HtmlWebpackPlugin({
-            template: 'webpack_templ.html',
+            template: './src/webpack_templ.html',
             chunks: ['script'],
             filename: 'webpack_bundle.html'
         })
@@ -175,6 +286,8 @@ module.exports = {
     mode: 'production'
 }
 ```
+
+
 
 ## Passing Local Python Data to Javascript
 
