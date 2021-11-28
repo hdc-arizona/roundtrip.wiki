@@ -103,7 +103,7 @@ Since this is a library to support complex JavaScript visualizations we can expe
 
 You will need [Node.js](https://nodejs.org/en/download/) and [Webpack](https://webpack.js.org/guides/getting-started/) installed on your system for this portion of the tutorial.
 
-We will also need the webpack html plugin, the style loader plugins, as well as d3:
+We will also need the webpack html plugin, the style loader plugins, as well as d3. Install these from the rt_tutorial root directory:
 ```bash
 npm install webpack-html-plugin
 npm install style-loader css-loader
@@ -126,16 +126,39 @@ You can now create two new directories called `src` and `dist`, create a webpack
 ```bash
 mkdir src
 mkdir dist
-config.webpack.js
+touch config.webpack.js
 cd src
 touch webpack_templ.html webpack_script.js webpack_style.css
 ``` 
+
+### The Files
 
 We will populate `webpack_templ.html` with just an svg:
 
 ```html
 <h3>My Histogram</h3>
 <svg id='hist-canvas'></svg>
+```
+
+We will put some style information for our histogram bars in the `webpack_style.css`:
+
+```css
+.idle{
+    fill: indianred;
+    stroke: royalblue;
+    stroke-width: 1px;
+}
+
+.hovered{
+    fill: royalblue;
+    stroke: rgb(215, 215, 216);
+    stroke-width: 1px;
+}
+
+.labels{
+    fill: black;
+    font: 14px sans-serif;
+}
 ```
 
 We will put the following into our `webpack_script.js` file:
@@ -248,7 +271,15 @@ hist.draw();
 
 ```
 
+In our script file you will notice that we have made a much more complex code compared to our prior examples. Using webpack we can now download import our CSS files directly, in addition to any JavaScript libraries we download through NPM.
 
+We are also able to use ES6 syntax for creating a class that manages our visualization: `Histogram`.
+
+Inside of this class we use two functions for getting the domains of our data for d3 scales. We also use the `d3.bins` class to automatically sort our generated visualizations into bins. The draw function also provides some styling on hover and click.
+
+At the bottom of this code you will see that our data is generated randomly. Accordingly the visualization generated should reflect a random distribution where all bars are roughly about the same height.
+
+### Webpack Configuration
 
 Finally, in the webpack.config.js file we will provide the following settings:
 
@@ -286,6 +317,7 @@ module.exports = {
     mode: 'production'
 }
 ```
+
 
 
 
