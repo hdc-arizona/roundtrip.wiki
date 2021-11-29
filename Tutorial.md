@@ -398,13 +398,7 @@ At the bottom of our file we can access the data passed in from the Jupyter side
 ...
 const data = [];
 
-if(RT['hist_data'] === undefined){
-    const num_data = 1000;
-    for(let i = 0; i < num_data; i++){
-        data.push(Math.random()*100);
-    }
-}
-else{
+if(RT['hist_data'] !== undefined){
     data = JSON.parse(RT['hist_data']);
 }
 ...
