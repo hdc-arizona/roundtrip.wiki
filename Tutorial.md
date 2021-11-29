@@ -279,6 +279,28 @@ Inside of this class we use two functions for getting the domains of our data fo
 
 At the bottom of this code you will see that our data is generated randomly. Accordingly the visualization generated should reflect a random distribution where all bars are roughly about the same height.
 
+Finally, we are going to add a new loader to our `rt_vis.py` file.
+
+```python
+. . .
+
+@magics_class
+class MyWebpackVis(Magics):
+    def __init__(self, shell):
+        super(MyWebpackVis, self).__init__(shell)
+        self.shell = shell
+    
+    @line_magic
+    def histogram(self, line):
+        RT.load_webpack('dist/webpack_bundle.html')
+        RT.initialize()
+
+def load_ipython_extension(ipython):
+    ipython.register_magics(MyRTVis)
+    ipython.register_magics(MyWebpackVis)
+```
+
+
 ### Webpack Configuration
 
 Finally, in the webpack.config.js file we will provide the following settings:
@@ -318,11 +340,86 @@ module.exports = {
 }
 ```
 
+In this webpack configuration file, there are a few key details which must always be included for Roundtrip to work correctly.
 
+First, the use of the `HtmlWebpackPlugin` is strongly recommended. Roundtrip's `load_webpack` function expects an `.html` file created from this plugin. This workflow will benefit you as well as the html file produced here will contain all the necessary reference to any scripts you are using in your visualization. It will also save you from generating otherwise static html in your Javascript code.
 
+Second, note the `publicPath` option under output. For roundtrip to successfully load files regardless of where the Jupyter notebook server is running, this should be the absolute path to your output directory; `dist` in this case. ` __dirname` holds the directory path to this webpack.config file.
 
-## Passing Local Python Data to Javascript
+Outside of these two details, the rest of the webpack can be configured in whatever way works best for you and your workflow.
+
+Once your configuration file is all set, then you should be ready to go. You can build out your code by running the following line from `rt_tutorial` directory:
+
+```bash
+npx webpack
+```
+
+After your front end code has been built successfully, you can now run the histogram visualization from the `rt_notebook` in a new cell with the `%histogram` magic function.
 
 ## Passing Jupyter-Scoped Variables to Javascript
 
+Now we have a histogram which visualizes completely useless and constantly changing data to us. Wouldn't it be way more useful if I could pass data supplied by the notebook user to this visualization and enable them to visualize any data they want?
+
+Fortunately, we can do that; and this is really where the magic of RoundTrip begins to shine. Roundtrip provides a function `RT.var_to_js()` for this exact purpose. It takes in the name of a Jupyter scoped variable and a name it can be bound to in our javascript code and manages the translation from Jupyter to Javascript, making our data available for use in a loaded visualization.
+
+To demonstrate how this works we are going to add two lines to our `histogram` line magic function:
+
+```python
+    @line_magic
+    def histogram(self, line):
+        args = line.split(" ")
+
+        RT.load_webpack('dist/webpack_bundle.html', cache=False)
+        
+        RT.var_to_js(args[0], "hist_data")
+        
+        RT.initialize()
+  
+```
+
+The first line added is at the top of this function `args = line.split(" ")`. This line simply parses any space-separated variable arguments passed to our magic function and provides them as a list. This list contains the names of variables passed to the function; Eoundtrip manages the extraction of data stored in these variables. 
+
+The next new line is `RT.var_to_js(args[0], "hist_data")`. In this line we pass the name of the variable passed to `histogram` and specify that the data should be found at the key `hist_data` on out Javascript Roundtrip object.
+
+We will now modify the JavaScript in our `webpack_script.js` file to make use of this newly exposed data.
+
+```javascript
+import * as d3 from 'd3';
+import './webpack_style.css'
+
+const RT = window.Roundtrip;
+...
+```
+Near the top of our file we will access the global Roundtrip object from the `window`. We alias it as RT for use throughout this script.
+
+At the bottom of our file we can access the data passed in from the Jupyter side of our code.
+
+```javascript
+...
+const data = [];
+
+if(RT['hist_data'] === undefined){
+    const num_data = 1000;
+    for(let i = 0; i < num_data; i++){
+        data.push(Math.random()*100);
+    }
+}
+else{
+    data = JSON.parse(RT['hist_data']);
+}
+...
+```
+
+Currently, Roundtrip will store data passed from Jupyter in the `Roundtrip` object in a string format and expect all data passed into it to be a string format or basic datatype (int, float, char). 
+
+*Note*
+On the Python side, Roundtrip provides a default converter for translating basic Python data to JSON, but allows for users to provide custom defined converters in python to support more complex datatypes. Conversion on the JavaScript side is currently manual and requires users to parse data retrieved from the Roundtrip object as well as encode data passed back to the Roundtrip object.
+
+## Returning Javascript Data to Jupyter
+
 ## Binding Jupyter-Scoped Variables to Javascript with the '?' operator
+
+## Passing Local Python Data to Javascript
+
+Loading configuration information from a .yaml file into our visualization
+
