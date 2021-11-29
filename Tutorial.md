@@ -446,9 +446,114 @@ This creates a new, normal list for us to visualize. Since we did not supply a c
 ```
 
 ## Returning Javascript Data to Jupyter
-At this point, we now have a custom histogram visualization which works with any list of numbers the user wishes to pass into it from the Jupyter notebook. Now what to we do if we want to return information back from our notebook for further analysis or visualization.
+At this point, we now have a custom histogram visualization which works with any list of numbers the user wishes to pass into it from the Jupyter notebook. Now what if we want to return information back from our notebook for further analysis or visualization? Roundtrip provides an interface for this.
+
+The function is on the Python side of our code `RT.fetch_data(js_var, jupyter_var)`. This function takes two arguments:
+1. js_var - The key where our JavaScript data was stored in the Javascript Roundtrip object
+2. jupyter_var - The name of a Jupyter notebook-scoped Python variable where we will place retrieved data
+
+To use this retrieval function we define a new line magic method inside of our `MyWebpackVis` class:
+
+```python
+    @line_magic
+    def get_histogram_selection(self, line):
+      args = line.split(" ")
+      
+      RT.fetch_data("return_ranges", args[0])
+```
+
+This method takes in a single argument which is the Jupyter-scoped variable we will load our returned data into. Currently the `fetch_data` method does not support automatic conversion of returned data so the data loaded into the `args[0]` variable will be a string. If the string was stored in a JSON format originally, the decoding will be easy in the scope of the Jupyter notebook.
+
+_Note_: Functionality to supply a custom converter for this function will be implemented soon.
+
+After we have defined where we expect the data to be found and created this interface for the Jupyter-notebook user, we need to modify our visualization code to support returning data. To do that we will add a new interaction to the bars in `webpack_script.js` and modify our CSS `webpack_style.css`.
+
+```javascript
+draw(){
+. . .
+        bars.enter().append('rect')
+            .attr('class', 'bars idle')
+            .attr('width', bar_width)
+            .attr('height', (d)=>{return this.height-this.yscale(d.length)})
+            .attr('x', (d,i)=>{return this.xscale(i)})
+            .attr('y', (d)=>{return this.yscale(d.length)-this.margins.bottom})
+            .on('mouseover', (evt, d)=>{
+                    d3.select(evt.target).attr('class', 'bars hovered');
+                })
+            .on('mouseout', (evt, d, i)=>{
+                let range_key = `[${d.x0}, ${d.x1}]`;
+                let found = Object.keys(this.selected).includes(range_key);
+                if(!found){
+                    d3.select(evt.target).attr('class', 'bars idle');
+                }
+                else{
+                    d3.select(evt.target).attr('class', 'bars selected-bar');
+                }
+            })
+            .on('click', (evt,d)=>{
+                let range_key = `[${d.x0}, ${d.x1}]`;
+                let found = Object.keys(this.selected).includes(range_key);
+                if(found){
+                    d3.select(evt.target).attr('class', 'bars hovered');
+                    delete this.selected[range_key];
+                }else{
+                    d3.select(evt.target).attr('class', 'bars selected-bar');
+                    this.selected[range_key] = d;
+                }
+
+                //loading return data into our roundtrip object
+                RT["return_ranges"] = JSON.stringify(this.selected);
+            });
+. . .
+```
+
+```css
+.selected-bar{
+    fill: royalblue;
+    stroke: indianred;
+    stroke-width: 2px;
+}
+```
+
+In our JavaScript we added a new event and slightly modified our `mouseout` event to ensure that the behavior of our visualization is consistent. Most importantly however, you will see that in our `click` event we now add data to an object that keeps track of our selected ranges. At each click, we update our `selections` object and store the new selections in our Roundtrip object at the key `"return_ranges"`
+
+```
+RT["return_ranges"] = JSON.stringify(this.selected);
+```
+
+Note that we stringify our object before storing it. Just like how we have to parse data retrieved from the Roundtrip object we also need to stringify it before storing it. If you prefer a different encoding scheme besides json, that is ok, but just be sure to encode your data before loading and be consistent with what the python code expects.
+
+Now, whenever a bar is clicked it will be added to the `"return_ranges"` location where it can retrieved by a call to `%get_histogram_selection`.
+
+You can verify this behavior by pulling the `rt_notebook` we have been working in thus far and adding in three new cells below the histogram visualization cell.
+
+1) 
+```python
+%get_histogram_selection ranges
+```
+
+2) 
+```python
+subselection = []
+rng = json.loads(ranges)
+for r in rng:
+    subselection += rng[r]
+    
+subselection = np.array(subselection)
+```
+
+3)
+```python
+print("Mean: ", subselection.mean())
+print("Std Deviation: ", subselection.std())
+print("Variance: ", subselection.var())
+```
+
+Reload your kernel and then run the cells up to the visualization. Click on a few bars and then run `%get_histogram_selection` cell. After this, run the subsequent two cells and you will see that the returned data has been successfully loaded into the notebook, ready for analysis.
 
 ## Binding Jupyter-Scoped Variables to Javascript with the '?' operator
+
+
 
 ## Passing Local Python Data to Javascript
 
