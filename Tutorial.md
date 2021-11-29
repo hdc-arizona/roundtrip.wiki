@@ -370,16 +370,17 @@ To demonstrate how this works we are going to add two lines to our `histogram` l
         args = line.split(" ")
 
         RT.load_webpack('dist/webpack_bundle.html', cache=False)
-        
-        RT.var_to_js(args[0], "hist_data")
+
+        if(args[0]):
+          RT.var_to_js(args[0], "hist_data")
         
         RT.initialize()
   
 ```
 
-The first line added is at the top of this function `args = line.split(" ")`. This line simply parses any space-separated variable arguments passed to our magic function and provides them as a list. This list contains the names of variables passed to the function; Eoundtrip manages the extraction of data stored in these variables. 
+The first line added is at the top of this function `args = line.split(" ")`. This line simply parses any space-separated variable arguments passed to our magic function and provides them as a list. This list contains the names of variables passed to the function; Roundtrip manages the extraction of data stored in these variables. 
 
-The next new line is `RT.var_to_js(args[0], "hist_data")`. In this line we pass the name of the variable passed to `histogram` and specify that the data should be found at the key `hist_data` on out Javascript Roundtrip object.
+The next new line is `RT.var_to_js(args[0], "hist_data")`. In this line we pass the name of the variable passed to `histogram` and specify that the data should be found at the key `hist_data` on out Javascript Roundtrip object. We have wrapped this line in a if statement to catch if the user passes an argument or not.
 
 We will now modify the JavaScript in our `webpack_script.js` file to make use of this newly exposed data.
 
@@ -396,20 +397,56 @@ At the bottom of our file we can access the data passed in from the Jupyter side
 
 ```javascript
 ...
-const data = [];
+let data = [];
 
-if(RT['hist_data'] !== undefined){
+if(Object.keys(RT).includes('hist_data')){
     data = JSON.parse(RT['hist_data']);
+
+    //construction & initial draw
+    const hist = new Histogram(svg_select, 800, 400, data);
+    hist.draw();
+}
+else{
+    svg_select.attr('width', 800)
+            .append('text')
+            .attr('class', 'no-data')
+            .attr('y', 32)
+            .html("Oh no! There is no data to show.")
 }
 ...
 ```
+We have now changed the `const data` to a `let data` so that we can reassign it with our passed data. We have also added a conditional which will print an error message in the visualizatio
 
 Currently, Roundtrip will store data passed from Jupyter in the `Roundtrip` object in a string format and expect all data passed into it to be a string format or basic datatype (int, float, char). 
 
 *Note*
 On the Python side, Roundtrip provides a default converter for translating basic Python data to JSON, but allows for users to provide custom defined converters in python to support more complex datatypes. Conversion on the JavaScript side is currently manual and requires users to parse data retrieved from the Roundtrip object as well as encode data passed back to the Roundtrip object.
 
+Finally, we need to add our new class `no-data` to our css file.
+```css
+.no-data{
+    fill: black;
+    font: 32px sans-serif;
+}
+```
+
+Once you have implemented the above code changes, run `npx webpack` again to build out your code. We can now generate a normal dataset very easily using `numpy` in our Jupyter notebook and see it visualized.
+
+Create a new cell above the `%histogram` visualization cell and insert the following code:
+
+```python
+import numpy as np
+normal = np.random.normal(0, 1, 1000).tolist()
+```
+
+This creates a new, normal list for us to visualize. Since we did not supply a custom converter to our `var_to_js` function,we convert it to a list so that our default convert handles the input more elegantly than it might with a `numpy` array. We can pass this list into our visualization by providing it as the first argument to our histogram:
+
+```python
+%histogram normal
+```
+
 ## Returning Javascript Data to Jupyter
+At this point, we now have a custom histogram visualization which works with any list of numbers the user wishes to pass into it from the Jupyter notebook. Now what to we do if we want to return information back from our notebook for further analysis or visualization.
 
 ## Binding Jupyter-Scoped Variables to Javascript with the '?' operator
 
