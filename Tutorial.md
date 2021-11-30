@@ -553,6 +553,61 @@ Reload your kernel and then run the cells up to the visualization. Click on a fe
 
 ## Binding Jupyter-Scoped Variables to Javascript with the '?' operator
 
+So if you have followed along with everything thus far you should now have a fancy web-packed Javascript visualization that supports loading real data from a notebook and returning data back to that notebook. However you may now notice that we have to do a lot of clicking if we modify our source data and want to re-visualize it. Also, returning this data in a manual fashion like demonstrated can be a little cumbersome as well, despite its robustness and predictability. 
+
+Wouldn't it be great if we could bind our Jupyter-scoped variables to our visualizations so that our vis automatically refreshes when this variable is updated? Furthermore, it would be equally helpful to have that binding go-both-ways so that we can effortlessly update variables updated in our visualization.
+
+Fortunately, Roundtrip provides a tool for exactly that. The `?` operator.
+
+The `?` operator can be thought of as a combination pass-by-refrence, auto-refresh switch for your Roundtrip-managed visualizations. From the notebook-user perspective its as simple as placing a `?` before any variable they are passing as an argument to a Roundtrip-enabled line magic function. In the example of this tutorial, it will change:
+
+```
+%histogram normal
+```
+
+into:
+
+```
+%histogram ?normal
+```
+
+For the visualization developer, a little more configuration is required. In our `rt_vis.py` file we will make the following changes:
+
+
+```
+. . .
+#Defined above our classes
+def py_to_js(data):
+  if type(data) is type([]):
+    return json.dumps(data)
+  if type(data) is type(numpy.array([])):
+    return json.dumps(data.tolist())
+
+def js_to_py(json_data):
+  return json.loads(json_data)
+
+. . .
+    @line_magic
+    def histogram(self, line):
+        args = line.split(" ")
+
+        RT.load_webpack('dist/webpack_bundle.html', cache=False)
+        
+        if(args[0]):
+          RT.var_to_js(args[0], "hist_data", watch=True, to_js_converter=py_to_js)
+        
+        if(args[1]):
+          RT.var_to_js(args[1], "return_ranges", watch=True, from_js_converter=js_to_py)
+          
+        RT.initialize()
+. . .
+```
+
+Here you will notice that we have added a second `var_to_js()` call and added some optional arguments to our original `RT.var_to_js()` call. We have also defined some converter functions `py_to_js` and `js_to_py`; these converter functions will enable us to manage the unique data which our visualization can support.
+
+*Note*: Converter functions must be defined outside of a class as normal python functions. Defining them at the top of your visualization file is recommended as in our example.
+
+The to_js conversion function has one argument, data, and will be automatically populated with whatever data was passed by the notebook user to `var_to_js`. This function expects a stringfied, encoded version of the passed data. The ability to specify your own conversion function gives a great deal of flexibility to the visualization develope
 
 
 ## Passing Local Python Data to Javascript
