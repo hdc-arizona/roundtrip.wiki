@@ -640,7 +640,7 @@ The `js_to_py` function similarly has one argument which will be automatically p
 
 **Note**
 
-If you wish to use the data returned from this visualization in a secondary histogram called in another cell, ensure that this output converter returns the data in the same format as the input converter expects. In this example we would need to return a list or a numpy array; instead of the dictionary of ranges which we return currently. For more information see [Data Binding and Automatic Updating](#).
+If you wish to use the data returned from this visualization in a secondary histogram called in another cell, ensure that this output converter returns the data in the same format as the input converter expects. In this example we would need to return a list or a numpy array; instead of the dictionary of ranges which we return currently. For more information see [Data Binding and Automatic Updating](https://github.com/hdc-arizona/roundtrip/wiki/Data-Binding-and-Automatic-Updating).
 
 ---
 
