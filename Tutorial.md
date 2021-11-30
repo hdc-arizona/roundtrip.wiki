@@ -607,7 +607,7 @@ Here you will notice that we have added a second `var_to_js()` call and added so
 
 *Note*: Converter functions must be defined outside of a class as normal python functions. Defining them at the top of your visualization file is recommended as in our example.
 
-The to_js conversion function has one argument, data, and will be automatically populated with whatever data was passed by the notebook user to `var_to_js`. This function expects a stringfied, encoded version of the passed data. The ability to specify your own conversion function gives a great deal of flexibility to the visualization develope
+The to_js conversion function has one argument, data, and will be automatically populated with whatever data was passed by the notebook user to `var_to_js`. This function expects a stringfied, encoded version of the passed data. The ability to specify your own conversion function gives a great deal of flexibility to the visualization developer by allowing your visualization to support a wide variety of input data-types. 
 
 
 ## Passing Local Python Data to Javascript
