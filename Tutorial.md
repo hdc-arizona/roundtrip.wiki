@@ -575,22 +575,26 @@ The `?` operator can be thought of as a combination pass-by-refrence, auto-refre
 into:
 
 ```
-%histogram ?normal
+%histogram ?normal ?ranges
 ```
 
 For the visualization developer, a little more configuration is required. In our `rt_vis.py` file we will make the following changes:
 
-
 ```python
 . . .
-#Defined above our classes
+#defined in the global scope above our classes
 def py_to_js(data):
-  if type(data) is type([]):
-    return json.dumps(data)
+  import json
+  import numpy
   if type(data) is type(numpy.array([])):
     return json.dumps(data.tolist())
+  if type(data) is type([]):
+    return json.dumps(data.tolist())
+  else:
+    return data
 
 def js_to_py(json_data):
+  import json
   return json.loads(json_data)
 
 . . .
@@ -600,11 +604,11 @@ def js_to_py(json_data):
 
         RT.load_webpack('dist/webpack_bundle.html', cache=False)
         
-        if(args[0]):
-          RT.var_to_js(args[0], "hist_data", watch=True, to_js_converter=py_to_js)
+        if(len(args) > 0):
+            RT.var_to_js(args[0], "hist_data", watch=True, to_js_converter=py_to_js)
         
-        if(args[1]):
-          RT.var_to_js(args[1], "return_ranges", watch=True, from_js_converter=js_to_py)
+        if(len(args) > 1):
+            RT.var_to_js(args[1], "return_ranges", watch=True, from_js_converter=js_to_py)
           
         RT.initialize()
 . . .
@@ -614,17 +618,38 @@ Here you will notice that we have added a second `var_to_js()` call and added so
 
 ---
 
-**Be Careful**
+**Note**
 
-Converter functions must be defined outside of a class as normal python functions. Defining them at the top of your visualization loader file is recommended.
-
-**Be Careful**
-
-Be sure to lazy load the imports required for your conversions by defining them inside of the conversion functions as we show here. It ensures that a particular library is absolutely available when the converter is called.
+Converter functions must be defined outside of a class as normal python functions. Defining them at the top of your visualization loader file, like we show in this example, is recommended.
 
 ---
 
-The to_js conversion function has one argument, data, and will be automatically populated with whatever data was passed by the notebook user to `var_to_js`. This function expects a stringfied, encoded version of the passed data. The ability to specify your own conversion function gives a great deal of flexibility to the visualization developer by allowing your visualization to support a wide variety of input data-types. 
+---
+
+**Note**
+
+Be sure to lazy load the imports required for your conversions by defining them inside of the conversion functions as we show here. It ensures that a particular library is absolutely available and loaded when the converter is called.
+
+---
+
+The to_js conversion function has one argument, data, and will be automatically populated with whatever data was passed by the notebook user to `var_to_js`. This function expects to return a stringified, encoded version of the passed data.
+
+The `js_to_py` function similarly has one argument which will be automatically populated with the string-encoded data placed in the Javascript Roundtrip object at a particular key. In this example, we can save the notebook user some work by decoding the JSON data returned from the click interaction and returning a Python dict.
+
+---
+
+**Note**
+
+If you wish to use the data returned from this visualization in a secondary histogram called in another cell, ensure that this output converter returns the data in the same format as the input converter expects. In this example we would need to return a list or a numpy array; instead of the dictionary of ranges which we return currently. For more information see [Data Binding and Automatic Updating](#).
+
+---
+
+By adding `watch=True` and defining these custom converters for our two arguments to the histogram we have now enabled automatic updating and two-way data binding on our visualization.
+
+Once the user re-runs the visualization with the `?` arguments they will be registered with Roundtrip and will cause the visualization to reload if we run a cell which changes their content. A data analyst now only needs to manipulate their data in their scripts and the changes will be automatically reflected in the visualization. Furthermore, if data is modified in the visualization and stored in our Javascript Roundtrip object it will be automatically stored in the associated variable passed to our line magic function.
+
+In this example, changes to `normal` will cause the visualization to reload with new data. Point-and-click selections of individual bars will automatically populate `ranges` with the selected data. We can now take the data in ranges and manipulate it just like we did in the prior example; however in this case, since we supplied a custom converter, the user no longer has to decode the json-formatted data. We could also save the user of concatenating the returned data in our converter as well, if we so chose.
+
 
 
 ## Passing Local Python Data to Javascript
