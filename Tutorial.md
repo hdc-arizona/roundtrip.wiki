@@ -549,6 +549,13 @@ print("Std Deviation: ", subselection.std())
 print("Variance: ", subselection.var())
 ```
 
+---
+
+**Note**
+Roundtrip loads data back into the supplied Jupyter-scoped variable asynchronously. So be sure to always run your retrieval function in a separate cell from calculations which will use the data.
+
+---
+
 Reload your kernel and then run the cells up to the visualization. Click on a few bars and then run `%get_histogram_selection` cell. After this, run the subsequent two cells and you will see that the returned data has been successfully loaded into the notebook, ready for analysis.
 
 ## Binding Jupyter-Scoped Variables to Javascript with the '?' operator
@@ -606,13 +613,15 @@ def js_to_py(json_data):
 Here you will notice that we have added a second `var_to_js()` call and added some optional arguments to our original `RT.var_to_js()` call. We have also defined some converter functions `py_to_js` and `js_to_py`; these converter functions will enable us to manage the unique data which our visualization can support.
 
 ---
-**Note**
 
-Converter functions must be defined outside of a class as normal python functions. Defining them at the top of your visualization loader file is reccomended.
+**Be Careful**
 
-**Note**
+Converter functions must be defined outside of a class as normal python functions. Defining them at the top of your visualization loader file is recommended.
+
+**Be Careful**
 
 Be sure to lazy load the imports required for your conversions by defining them inside of the conversion functions as we show here. It ensures that a particular library is absolutely available when the converter is called.
+
 ---
 
 The to_js conversion function has one argument, data, and will be automatically populated with whatever data was passed by the notebook user to `var_to_js`. This function expects a stringfied, encoded version of the passed data. The ability to specify your own conversion function gives a great deal of flexibility to the visualization developer by allowing your visualization to support a wide variety of input data-types. 
