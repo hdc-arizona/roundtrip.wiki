@@ -574,7 +574,7 @@ into:
 For the visualization developer, a little more configuration is required. In our `rt_vis.py` file we will make the following changes:
 
 
-```
+```python
 . . .
 #Defined above our classes
 def py_to_js(data):
