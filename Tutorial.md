@@ -419,7 +419,7 @@ We have now changed the `const data` to a `let data` so that we can reassign it 
 
 Currently, Roundtrip will store data passed from Jupyter in the `Roundtrip` object in a string format and expect all data passed into it to be a string format or basic datatype (int, float, char). 
 
-*Note*
+**Note**
 On the Python side, Roundtrip provides a default converter for translating basic Python data to JSON, but allows for users to provide custom defined converters in python to support more complex datatypes. Conversion on the JavaScript side is currently manual and requires users to parse data retrieved from the Roundtrip object as well as encode data passed back to the Roundtrip object.
 
 Finally, we need to add our new class `no-data` to our css file.
@@ -464,7 +464,7 @@ To use this retrieval function we define a new line magic method inside of our `
 
 This method takes in a single argument which is the Jupyter-scoped variable we will load our returned data into. Currently the `fetch_data` method does not support automatic conversion of returned data so the data loaded into the `args[0]` variable will be a string. If the string was stored in a JSON format originally, the decoding will be easy in the scope of the Jupyter notebook.
 
-_Note_: Functionality to supply a custom converter for this function will be implemented soon.
+**Note**: Functionality to supply a custom converter for this function will be implemented soon.
 
 After we have defined where we expect the data to be found and created this interface for the Jupyter-notebook user, we need to modify our visualization code to support returning data. To do that we will add a new interaction to the bars in `webpack_script.js` and modify our CSS `webpack_style.css`.
 
@@ -605,7 +605,15 @@ def js_to_py(json_data):
 
 Here you will notice that we have added a second `var_to_js()` call and added some optional arguments to our original `RT.var_to_js()` call. We have also defined some converter functions `py_to_js` and `js_to_py`; these converter functions will enable us to manage the unique data which our visualization can support.
 
-*Note*: Converter functions must be defined outside of a class as normal python functions. Defining them at the top of your visualization file is recommended as in our example.
+---
+**Note**
+
+Converter functions must be defined outside of a class as normal python functions. Defining them at the top of your visualization loader file is reccomended.
+
+**Note**
+
+Be sure to lazy load the imports required for your conversions by defining them inside of the conversion functions as we show here. It ensures that a particular library is absolutely available when the converter is called.
+---
 
 The to_js conversion function has one argument, data, and will be automatically populated with whatever data was passed by the notebook user to `var_to_js`. This function expects a stringfied, encoded version of the passed data. The ability to specify your own conversion function gives a great deal of flexibility to the visualization developer by allowing your visualization to support a wide variety of input data-types. 
 
