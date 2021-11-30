@@ -7,7 +7,10 @@ If you have already [tried out](#Try-It-Out) roundtrip and are intrested in maki
 ## Setup
 Install Roundtrip:
 ```bash
-pip install roundtrip 
+https://github.com/hdc-arizona/roundtrip.git
+cd roundtrip
+chmod +x install.sh
+./install.sh
 ```
 
 Create a directory to host your visualization files:
