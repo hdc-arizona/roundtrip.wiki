@@ -725,6 +725,7 @@ Figure out how to modify the js_to_py converter so that you can pass `ranges` di
 **Note**
 
 If you add or remove cells above a tracked visualization be sure to reload the kernel. Roundtrip does not support variable binding and automatic updating with moving, adding or deleting cells without a kernel refresh.
+
 ---
 
 ## Passing Local Python Data to Javascript
