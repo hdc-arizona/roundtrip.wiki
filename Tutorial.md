@@ -3,7 +3,7 @@
 Assuming you have gone through the quick-start tutorial; you should now be ready to learn more about the advanced and dynamic features of Roundtrip.
 
 ## Loading Multiple Files
-In the quick start, we load a single, static HTML file. While helpful to verify that your install is working, it cannot support even a simple visualization so we will now explore how you can load multiple files and modify your html.
+In the quick start, we load a single, static HTML file. While helpful to verify that your install is working, it cannot support even a simple visualization so we will now explore how to load multiple files and modify html with your css and javascript code.
 
 Picking up from the Quickstart, you should now have a directory that looks like this:
 
@@ -45,7 +45,13 @@ element.appendChild(node);
 
 Inside of this code we define a function which makes the building of text nodes very easy. Then we use it to add an paragraph node to our view area, containing the text "I was created and added in the Javascript, and styled by the CSS!".
 
-<mark>**Note the use of `element`, a variable which was not defined.** Roundtrip exposes the node containing all your loaded web files in this variable `element`. Due to potential conflicts with other cells, be sure to use this like you would 'document' when selecting and modifying the DOM. It will keep your code safely in the visualization area of the current Jupyter cell.</mark>
+---
+
+**Note** 
+
+In this example we use `element`, a variable which was not defined. Roundtrip exposes the node containing all your loaded web files in this variable `element`. Due to potential conflicts with other cells, be sure to use this like you would 'document' when selecting and modifying the DOM. It will keep your code safely in the visualization area of the current Jupyter cell.
+
+---
 
 We can now add this JavaScript code into our visualization by modifying the rt_vis.py file to specify one more file path in our call to `RT.load_web_files()`: 
 
@@ -61,7 +67,7 @@ We can now add this JavaScript code into our visualization by modifying the rt_v
 ...
 ```
 
-When you run this cell you should see the text added, but you should also notice that it is not styled. That's because we need to add a css file to our code. Do this by creating a new file:
+When you run the `%hello_rt` cell in your `rt_notebook` you should see the text added, but you should also notice that it is not styled. That's because we need to add a css file to our code. Do this by creating a new file:
 
 ```bash
 touch rt_style.css
@@ -95,7 +101,7 @@ And add them to our list of loaded files as before:
 ...
 ```
 
-And, when you reload and re-run your notebook you will see that the big text is colored in blue and the smaller in red. This workflow is best suited for vanilla js and simple workflows, but can support many files of any supported type.
+And, when you reload and re-run your notebook you will see that the big text is colored blue and the smaller is now red. This workflow is best suited for vanilla js and simple workflows, but can allows you to inject many files of any supported type (css, html, and js).
 
 ## Loading Webpack Code
 
@@ -115,13 +121,14 @@ At this point your directory should look like this:
 ```
 rt_tutorial
 ├── rt_templ.html
+├── package.json
 ├── rt_vis.py
 ├── rt_notebook.ipynb
 ├── rt_style.css
 ├── rt_script.js
 ```
 
-You can now create two new directories called `src` and `dist`, create a webpack.config.file and populate `src` with an HTML and JavaScript file.
+You can now create two new directories called `src` and `dist`, create a webpack.config.file and populate `src` with an HTML, JavaScript and CSS file.
 
 ```bash
 mkdir src
@@ -130,6 +137,25 @@ touch config.webpack.js
 cd src
 touch webpack_templ.html webpack_script.js webpack_style.css
 ``` 
+
+After these operations your directory should now look like this:
+
+```
+rt_tutorial
+├── rt_templ.html
+├── package.json
+├── config.webpack.js
+├── rt_vis.py
+├── rt_notebook.ipynb
+├── rt_style.css
+├── rt_script.js
+├── dist
+└── src
+     ├── webpack_style.js
+     ├── webpack_script.js
+     └── webpack_templ.html
+```
+
 
 ### The Files
 
@@ -239,7 +265,6 @@ class Histogram{
             .attr('height', (d)=>{return this.height-this.yscale(d.length)})
             .attr('x', (d,i)=>{return this.xscale(i)})
             .attr('y', (d)=>{return this.yscale(d.length)-this.margins.bottom})
-            // .attr('transform', d=>`translate(${0}, ${this.yscale(d.length)})`)
             .on('mouseover', (evt, d)=>{
                     d3.select(evt.target).attr('class', 'bars hovered');
                 })
@@ -271,13 +296,11 @@ hist.draw();
 
 ```
 
-In our script file you will notice that we have made a much more complex code compared to our prior examples. Using webpack we can now download import our CSS files directly, in addition to any JavaScript libraries we download through NPM.
+In our script file you will notice that our code has increased in complexity compared to our prior examples. Using webpack we can now import our CSS files directly, in addition to any JavaScript libraries we download through NPM. Additionally, we can now use ES6 syntax for creating a class that manages our visualization: `Histogram`.
 
-We are also able to use ES6 syntax for creating a class that manages our visualization: `Histogram`.
+Inside of this class we provide two functions for getting the domains of our data for d3 scales. We also use the `d3.bins` class to automatically sort our generated visualizations into bins. The draw function also provides some styling on hover (`mouseover` and `mouseout`).
 
-Inside of this class we use two functions for getting the domains of our data for d3 scales. We also use the `d3.bins` class to automatically sort our generated visualizations into bins. The draw function also provides some styling on hover and click.
-
-At the bottom of this code you will see that our data is generated randomly. Accordingly the visualization generated should reflect a random distribution where all bars are roughly about the same height.
+At the bottom of this code you will see that we are randomly generating data. Accordingly, the visualization generated should reflect a random distribution where all bars are roughly about the same height.
 
 Finally, we are going to add a new loader to our `rt_vis.py` file.
 
@@ -299,7 +322,6 @@ def load_ipython_extension(ipython):
     ipython.register_magics(MyRTVis)
     ipython.register_magics(MyWebpackVis)
 ```
-
 
 ### Webpack Configuration
 
@@ -342,9 +364,9 @@ module.exports = {
 
 In this webpack configuration file, there are a few key details which must always be included for Roundtrip to work correctly.
 
-First, the use of the `HtmlWebpackPlugin` is strongly recommended. Roundtrip's `load_webpack` function expects an `.html` file created from this plugin. This workflow will benefit you as well as the html file produced here will contain all the necessary reference to any scripts you are using in your visualization. It will also save you from generating otherwise static html in your Javascript code.
+First, **the use of the `HtmlWebpackPlugin` is strongly recommended.** Roundtrip's `load_webpack` function expects an `.html` file created from this plugin. This workflow will benefit you as well as the html file produced here will contain all the necessary reference to any scripts you are using in your visualization. It will also save you from generating otherwise static html in your Javascript code.
 
-Second, note the `publicPath` option under output. For roundtrip to successfully load files regardless of where the Jupyter notebook server is running, this should be the absolute path to your output directory; `dist` in this case. ` __dirname` holds the directory path to this webpack.config file.
+Second, note the `publicPath` option under output. **For Roundtrip to successfully load files regardless of where the Jupyter notebook server is running, this should be the absolute path to your output directory**; `dist` in this case. ` __dirname` holds the directory path to this webpack.config file.
 
 Outside of these two details, the rest of the webpack can be configured in whatever way works best for you and your workflow.
 
@@ -354,7 +376,9 @@ Once your configuration file is all set, then you should be ready to go. You can
 npx webpack
 ```
 
-After your front end code has been built successfully, you can now run the histogram visualization from the `rt_notebook` in a new cell with the `%histogram` magic function.
+After your front end code has been built successfully, you can now run the histogram visualization from the `rt_notebook` in a new cell with the `%histogram` magic function. Your output should look more-or-less like the following figure.
+
+![An image of a histogram with a random distribution loaded by roundtrip.](https://github.com/hdc-arizona/roundtrip/blob/connor/docs/basic_histogram.png)
 
 ## Passing Jupyter-Scoped Variables to Javascript
 
