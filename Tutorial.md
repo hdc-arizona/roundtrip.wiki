@@ -382,9 +382,9 @@ After your front end code has been built successfully, you can now run the histo
 
 ## Passing Jupyter-Scoped Variables to Javascript
 
-Now we have a histogram which visualizes completely useless and constantly changing data to us. Wouldn't it be way more useful if I could pass data supplied by the notebook user to this visualization and enable them to visualize any data they want?
+Now we have a histogram which visualizes completely useless and constantly changing data. Wouldn't it be way more useful if we could pass data supplied by the notebook user to this visualization and enable them to visualize any data they want?
 
-Fortunately, we can do that; and this is really where the magic of RoundTrip begins to shine. Roundtrip provides a function `RT.var_to_js()` for this exact purpose. It takes in the name of a Jupyter scoped variable and a name it can be bound to in our javascript code and manages the translation from Jupyter to Javascript, making our data available for use in a loaded visualization.
+Fortunately, we can do that; and this is really where the magic of RoundTrip begins to shine. Roundtrip provides a function `RT.var_to_js()` for this exact purpose. It takes in the name of a Jupyter scoped variable and a key where it can be found in our javascript code and manages the translation from Jupyter to Javascript, making our data available for use in a loaded visualization.
 
 To demonstrate how this works we are going to add two lines to our `histogram` line magic function:
 
@@ -395,16 +395,16 @@ To demonstrate how this works we are going to add two lines to our `histogram` l
 
         RT.load_webpack('dist/webpack_bundle.html', cache=False)
 
-        if(args[0]):
+        if(len(args) > 0):
           RT.var_to_js(args[0], "hist_data")
         
         RT.initialize()
   
 ```
 
-The first line added is at the top of this function `args = line.split(" ")`. This line simply parses any space-separated variable arguments passed to our magic function and provides them as a list. This list contains the names of variables passed to the function; Roundtrip manages the extraction of data stored in these variables. 
+The first line added is at the top of this function `args = line.split(" ")`. This line simply parses any space-separated variable arguments passed to our magic function and provides them as a list. This list contains the names of variables passed to the function; Roundtrip manages the extraction of data referred to by those names in the Jupyter namespace. 
 
-The next new line is `RT.var_to_js(args[0], "hist_data")`. In this line we pass the name of the variable passed to `histogram` and specify that the data should be found at the key `hist_data` on out Javascript Roundtrip object. We have wrapped this line in a if statement to catch if the user passes an argument or not.
+The next new line is `RT.var_to_js(args[0], "hist_data")`. In this line we pass the name of the first variable passed to `%histogram` and specify that the data should be found at the key `hist_data` on out Javascript Roundtrip object. We have wrapped this line in a if statement to catch if the user passed an argument or not. We can also put this call in a try catch block or support any other arbitrary validation techniques.
 
 We will now modify the JavaScript in our `webpack_script.js` file to make use of this newly exposed data.
 
@@ -415,7 +415,7 @@ import './webpack_style.css'
 const RT = window.Roundtrip;
 ...
 ```
-Near the top of our file we will access the global Roundtrip object from the `window`. We alias it as RT for use throughout this script.
+Near the top of our file we will access the global Roundtrip object from the `window` variable provided by our browser. We alias it as RT for use throughout this script.
 
 At the bottom of our file we can access the data passed in from the Jupyter side of our code.
 
@@ -439,12 +439,13 @@ else{
 }
 ...
 ```
-We have now changed the `const data` to a `let data` so that we can reassign it with our passed data. We have also added a conditional which will print an error message in the visualizatio
 
-Currently, Roundtrip will store data passed from Jupyter in the `Roundtrip` object in a string format and expect all data passed into it to be a string format or basic datatype (int, float, char). 
+We have now changed the `const data` to a `let data` so that we can reassign it with our passed data and removed our Javascript-based random number generation. We have also added a conditional which will print an error message in the visualization if no data has been passed.
+
+Roundtrip stores data passed from Jupyter _to_ the `Roundtrip` object in a string format and expect all data passed _back into it_ to be a string format or basic datatype (int, float, char). 
 
 **Note**
-On the Python side, Roundtrip provides a default converter for translating basic Python data to JSON, but allows for users to provide custom defined converters in python to support more complex datatypes. Conversion on the JavaScript side is currently manual and requires users to parse data retrieved from the Roundtrip object as well as encode data passed back to the Roundtrip object.
+On the Python side, Roundtrip provides a default converter for translating basic Python data to JSON, but allows for users to provide custom defined converters in Python to support more complex datatypes. Conversion on the JavaScript side is currently manual and requires users to parse data retrieved from the Roundtrip object as well as encode data passed back to the Roundtrip object.
 
 Finally, we need to add our new class `no-data` to our css file.
 ```css
@@ -456,6 +457,19 @@ Finally, we need to add our new class `no-data` to our css file.
 
 Once you have implemented the above code changes, run `npx webpack` again to build out your code. We can now generate a normal dataset very easily using `numpy` in our Jupyter notebook and see it visualized.
 
+---
+
+**Note**
+At this point you may notice some behavioral errors when you try to re-run your data. During development we suggest that you do the following to fix some cache related errors:
+1. Reload the Kernel
+2. Clear the browser cache
+3. Refresh the Webpage
+
+Related, you may at this point have tried to "run all cells". Due to the asynchronous nature of loading and passing data, **Roundtrip does not support running all cells at once in a Jupyter notebook.** If you run into issues related to running all cells, try the above steps to reset the Jupyter notebook to a fresh state and run each cell individually.
+
+---
+
+
 Create a new cell above the `%histogram` visualization cell and insert the following code:
 
 ```python
@@ -463,16 +477,20 @@ import numpy as np
 normal = np.random.normal(0, 1, 1000).tolist()
 ```
 
-This creates a new, normal list for us to visualize. Since we did not supply a custom converter to our `var_to_js` function,we convert it to a list so that our default convert handles the input more elegantly than it might with a `numpy` array. We can pass this list into our visualization by providing it as the first argument to our histogram:
+This creates a new, normal list for us to visualize. Since we did not supply a custom converter to our `var_to_js` function, we convert it to a list so that our default converter handles the input more elegantly than it might with a `numpy` array. We can pass this list into our visualization by providing it as the first argument to our histogram:
 
 ```python
 %histogram normal
 ```
 
+Your output should look something like this:
+
+![Histogram with a normal distribution.](https://github.com/hdc-arizona/roundtrip/blob/connor/docs/histogram_with_python_data.png)
+
 ## Returning Javascript Data to Jupyter
 At this point, we now have a custom histogram visualization which works with any list of numbers the user wishes to pass into it from the Jupyter notebook. Now what if we want to return information back from our notebook for further analysis or visualization? Roundtrip provides an interface for this.
 
-The function is on the Python side of our code `RT.fetch_data(js_var, jupyter_var)`. This function takes two arguments:
+The function is on the Python side of our code `RT.fetch_data(js_var, jupyter_var)` and takes two arguments:
 1. js_var - The key where our JavaScript data was stored in the Javascript Roundtrip object
 2. jupyter_var - The name of a Jupyter notebook-scoped Python variable where we will place retrieved data
 
@@ -486,11 +504,11 @@ To use this retrieval function we define a new line magic method inside of our `
       RT.fetch_data("return_ranges", args[0])
 ```
 
-This method takes in a single argument which is the Jupyter-scoped variable we will load our returned data into. Currently the `fetch_data` method does not support automatic conversion of returned data so the data loaded into the `args[0]` variable will be a string. If the string was stored in a JSON format originally, the decoding will be easy in the scope of the Jupyter notebook.
+This method takes in a single argument: a Jupyter-scoped variable we will load our returned data into. Currently the `fetch_data` method does not support automatic conversion of returned data so the data loaded into the `args[0]` variable will be a string. If the string was stored in a JSON format originally, the decoding will be easy in the scope of the Jupyter notebook.
 
 **Note**: Functionality to supply a custom converter for this function will be implemented soon.
 
-After we have defined where we expect the data to be found and created this interface for the Jupyter-notebook user, we need to modify our visualization code to support returning data. To do that we will add a new interaction to the bars in `webpack_script.js` and modify our CSS `webpack_style.css`.
+After we have defined where we expect the data to be found on the Javscript side of our code and created this interface for the Jupyter-notebook user, we need to modify our visualization code to return data to it's reserved area: 'return_ranges'. To do that we will add a new interaction to the bars in `webpack_script.js` and modify our CSS `webpack_style.css`.
 
 ```javascript
 draw(){
@@ -539,17 +557,17 @@ draw(){
 }
 ```
 
-In our JavaScript we added a new event and slightly modified our `mouseout` event to ensure that the behavior of our visualization is consistent. Most importantly however, you will see that in our `click` event we now add data to an object that keeps track of our selected ranges. At each click, we update our `selections` object and store the new selections in our Roundtrip object at the key `"return_ranges"`
+In our JavaScript we added a new event and slightly modified our `mouseout` event to ensure that the behavior of our visualization is consistent. Most importantly however, you will see that in our `click` event we now add data to an object that keeps track of our selected ranges, `this.selected`. At each click, we update this object and store the new selections in our Roundtrip object at the key `"return_ranges"`, the location our `fetch_data` function expects it to be found.
 
 ```
 RT["return_ranges"] = JSON.stringify(this.selected);
 ```
 
-Note that we stringify our object before storing it. Just like how we have to parse data retrieved from the Roundtrip object we also need to stringify it before storing it. If you prefer a different encoding scheme besides json, that is ok, but just be sure to encode your data before loading and be consistent with what the python code expects.
+Note that we stringify our object before storing it. Just like how we have to parse data retrieved from the Roundtrip object we also need to stringify it before storing it. If you prefer a different encoding scheme besides json, that is ok, but just be sure to encode your data before loading and be consistent with what your python code expects.
 
 Now, whenever a bar is clicked it will be added to the `"return_ranges"` location where it can retrieved by a call to `%get_histogram_selection`.
 
-You can verify this behavior by pulling the `rt_notebook` we have been working in thus far and adding in three new cells below the histogram visualization cell.
+You can verify this behavior by pulling up the `rt_notebook` we have been working in thus far and adding in three new cells below the histogram visualization cell.
 
 1) 
 ```python
@@ -576,15 +594,20 @@ print("Variance: ", subselection.var())
 ---
 
 **Note**
-Roundtrip loads data back into the supplied Jupyter-scoped variable asynchronously. So be sure to always run your retrieval function in a separate cell from calculations which will use the data.
+Roundtrip loads data back into the supplied Jupyter-scoped variable asynchronously. This means that Python code run in the same cell as a retrieval will not be able to access the loaded data when executed. So be sure to always run your retrieval function in a separate cell from calculations which will use the data.
 
 ---
 
 Reload your kernel and then run the cells up to the visualization. Click on a few bars and then run `%get_histogram_selection` cell. After this, run the subsequent two cells and you will see that the returned data has been successfully loaded into the notebook, ready for analysis.
 
+Your notebook should look something like this now:
+
+![An image of a histogram with a normal distribution. The rightmost bars are colored blue, indicating that they have been selected.](https://github.com/hdc-arizona/roundtrip/blob/connor/docs/interaction_and_return.png)
+
+
 ## Binding Jupyter-Scoped Variables to Javascript with the '?' operator
 
-So if you have followed along with everything thus far you should now have a fancy web-packed Javascript visualization that supports loading real data from a notebook and returning data back to that notebook. However you may now notice that we have to do a lot of clicking if we modify our source data and want to re-visualize it. Also, returning this data in a manual fashion like demonstrated can be a little cumbersome as well, despite its robustness and predictability. 
+So if you have followed along with everything thus far you should now have a fancy web-packed Javascript visualization that supports loading real data from a notebook and returning data back to that notebook. However you may now notice that we have to do a lot of clicking if we modify our source data and want to re-visualize it. Also, returning this data in a manual fashion like demonstrated can be frustrating, requiring extra clicks and runs after interacting with our vis.
 
 Wouldn't it be great if we could bind our Jupyter-scoped variables to our visualizations so that our vis automatically refreshes when this variable is updated? Furthermore, it would be equally helpful to have that binding go-both-ways so that we can effortlessly update variables updated in our visualization.
 
@@ -640,6 +663,18 @@ def js_to_py(json_data):
 
 Here you will notice that we have added a second `var_to_js()` call and added some optional arguments to our original `RT.var_to_js()` call. We have also defined some converter functions `py_to_js` and `js_to_py`; these converter functions will enable us to manage the unique data which our visualization can support.
 
+### Variable Watching
+
+Of primary importance to this functionality is the addition of the `watch=True` argument. This argument tells Roundtrip to keep track of the Jupyter-scoped variable passed in to this function as well as the Javascript key in the second argument. It will monitor both of these variables in their respective code bases and update their partner on-the-fly when a change has been detected.
+
+The `watch` argument is `False` by default. If a notebook user provides a `?` variable to a visualization which does not have `watch` enabled, then Roundtrip will print a warning notifying the notebook user that variable watching is not supported.
+
+### Converters
+
+The to_js conversion function has one argument, data, and will be automatically populated with whatever data was passed by the notebook user to `var_to_js`. This function expects to return a stringified, encoded version of the passed data.
+
+The `js_to_py` function similarly has one argument which will be automatically populated with the string-encoded data placed in the Javascript Roundtrip object at a particular key. In this example, we can save the notebook user some work by decoding the JSON data returned from the click interaction and returning a Python dict.
+
 ---
 
 **Note**
@@ -656,10 +691,6 @@ Be sure to lazy load the imports required for your conversions by defining them 
 
 ---
 
-The to_js conversion function has one argument, data, and will be automatically populated with whatever data was passed by the notebook user to `var_to_js`. This function expects to return a stringified, encoded version of the passed data.
-
-The `js_to_py` function similarly has one argument which will be automatically populated with the string-encoded data placed in the Javascript Roundtrip object at a particular key. In this example, we can save the notebook user some work by decoding the JSON data returned from the click interaction and returning a Python dict.
-
 ---
 
 **Note**
@@ -674,7 +705,27 @@ Once the user re-runs the visualization with the `?` arguments they will be regi
 
 In this example, changes to `normal` will cause the visualization to reload with new data. Point-and-click selections of individual bars will automatically populate `ranges` with the selected data. We can now take the data in ranges and manipulate it just like we did in the prior example; however in this case, since we supplied a custom converter, the user no longer has to decode the json-formatted data. We could also save the user of concatenating the returned data in our converter as well, if we so chose.
 
+With these watched variables your notebook should now look something like this:
 
+![A excerpt of a notebook with a histogram bound to Jupyter data using the "?" operator.](https://github.com/hdc-arizona/roundtrip/blob/connor/docs/qmark_op.png)
+
+![Statistical descriptions of data returned from the roundtrip histogram visualization.](https://github.com/hdc-arizona/roundtrip/blob/connor/docs/qmark_op_res.png)
+
+Feel free to play around with this and see what this can do. We suggest some of the following exercises, if you want to explore this functionality in more detail.
+
+Try and generate other distributions and watch the visualization update with each new run of the data generating code. 
+
+Click around in the visualization and run any other cell with `ranges` to see what the output looks like how it changes. 
+
+Add a new cell with a second call to `%histogram ?subselection` and see how it changes when you run the cell where `subselection` is generated.
+
+Figure out how to modify the js_to_py converter so that you can pass `ranges` directly back into another histogram.
+
+---
+**Note**
+
+If you add or remove cells above a tracked visualization be sure to reload the kernel. Roundtrip does not support variable binding and automatic updating with moving, adding or deleting cells without a kernel refresh.
+---
 
 ## Passing Local Python Data to Javascript
 
