@@ -2,15 +2,12 @@
 
 ## Quickstart
  
-If you have already [tried out](#Try-It-Out) roundtrip and are intrested in making your own magic-function exposed visualizations the following guide will help you get started.
+If you have already [tried out](#Try-It-Out) Roundtrip and are interested in making your own magic-function exposed visualizations the following guide will help you get started.
 
 ## Setup
 Install Roundtrip:
 ```bash
-https://github.com/hdc-arizona/roundtrip.git
-cd roundtrip
-chmod +x install.sh
-./install.sh
+pip3 install roundtrip-lib
 ```
 
 Create a directory to host your visualization files:
