@@ -728,7 +728,3 @@ If you add or remove cells above a tracked visualization be sure to reload the k
 
 ---
 
-## Passing Local Python Data to Javascript
-
-Loading configuration information from a .yaml file into our visualization
-
