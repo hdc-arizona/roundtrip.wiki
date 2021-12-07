@@ -1,4 +1,4 @@
-This page will contain theoretical information on the data model of Roundtrip.
+This page will contain theoretical and more broadly referential information on the data model and data interactions of Roundtrip.
 
 ## Data Model
 
