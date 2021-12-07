@@ -2,7 +2,7 @@
 
 ## Quickstart
  
-If you have already [tried out](#Try-It-Out) Roundtrip and are interested in making your own magic-function exposed visualizations the following guide will help you get started.
+If you have already [tried out](https://github.com/hdc-arizona/roundtrip/blob/main/README.md) Roundtrip and are interested in making your own magic-function exposed visualizations the following guide will help you get started.
 
 ## Setup
 Install Roundtrip:
